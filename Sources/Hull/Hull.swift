@@ -38,12 +38,12 @@ extension Hull {
 extension Hull {
     @inlinable
     init<Scalar: BinaryFloatingPoint>(_ points: [Vertex], in frame: Frame<Scalar>, along axis: Frame<Scalar>.Axis) {
-        let loop = frame.loop(Array(points.indices), along: axis).map { points[$0] }
+        let loop = frame.loop(points.indices, along: axis).map { points[$0] }
         let shape: Shape =
             switch loop.count {
             case 1: .point(loop[0])
             case 2: .segment(Segment(from: loop[0], to: loop[1]))
-            default: .polygon(Polygon(loop[0], loop[1], loop[2], remaining: Array(loop.dropFirst(3))))
+            default: .polygon(Polygon(turning: loop))
             }
         self.init(validated: shape)
     }
@@ -56,16 +56,19 @@ extension Hull {
         for point in points {
             for position in 0..<N where !point.coordinates.components[position].isFinite { throw .nonfinite }
         }
-        let sorted = points.sorted { first, second in
+        var result = points.sorted { first, second in
             for position in 0..<N {
                 let (left, right) = (first.coordinates.components[position], second.coordinates.components[position])
                 if left != right { return left < right }
             }
             return false
         }
-        var result: [Vertex] = []
-        result.reserveCapacity(sorted.count)
-        for point in sorted where point != result.last { result.append(point) }
+        var kept = 1
+        for index in result.indices.dropFirst() where result[index] != result[kept - 1] {
+            result[kept] = result[index]
+            kept += 1
+        }
+        result.removeSubrange(kept...)
         return result
     }
 
@@ -81,3 +84,14 @@ extension Hull {
 extension Hull: Equatable where Vertex: Equatable {}
 extension Hull: Hashable where Vertex: Hashable {}
 extension Hull: Sendable where Vertex: Sendable {}
+
+extension Polygon {
+    @inlinable
+    init(turning loop: [Point]) {
+        do throws(Error) {
+            try self.init(vertices: loop)
+        } catch {
+            preconditionFailure("A loop of three corners or more is a polygon")
+        }
+    }
+}

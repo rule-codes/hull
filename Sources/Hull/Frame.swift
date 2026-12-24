@@ -59,22 +59,24 @@ extension Frame {
     }
 
     @inlinable
-    func loop(_ indices: [Int], along axis: Axis) -> [Int] {
-        guard indices.count > 1 else { return indices }
-        return chain(indices, along: axis).dropLast() + chain(indices.reversed(), along: axis).dropLast()
+    func loop<Indices: BidirectionalCollection<Int>>(_ indices: Indices, along axis: Axis) -> [Int] {
+        guard indices.count > 1 else { return Array(indices) }
+        var loop: [Int] = []
+        loop.reserveCapacity(2 * indices.count)
+        extend(&loop, through: indices, along: axis)
+        extend(&loop, through: indices.reversed(), along: axis)
+        return loop
     }
 
     @inlinable
-    func chain(_ indices: [Int], along axis: Axis) -> [Int] {
-        var chain: [Int] = []
+    func extend(_ loop: inout [Int], through indices: some Swift.Sequence<Int>, along axis: Axis) {
+        let start = loop.count
         for index in indices {
-            while let last = chain.last, let previous = chain.dropLast().last,
-                area(previous, last, index, along: axis) <= 0
-            {
-                chain.removeLast()
+            while loop.count - start > 1, area(loop[loop.endIndex - 2], loop[loop.endIndex - 1], index, along: axis) <= 0 {
+                loop.removeLast()
             }
-            chain.append(index)
+            loop.append(index)
         }
-        return chain
+        loop.removeLast()
     }
 }

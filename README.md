@@ -2,6 +2,8 @@
 
 The convex hull of points in the plane and in space, and the Minkowski sum of convex shapes.
 
+Class: atom.
+
 Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
 
 ## Install
@@ -24,3 +26,13 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - tvOS 27
 - watchOS 27
 - visionOS 27
+
+## Interface
+
+### Hull
+
+- `Hull` (struct)
+- `Hull.Error` (enum)
+- `Hull.Shape` (enum)
+- `Hull.Solid` (struct)
+- `Hull.Solid.Shape` (enum)
