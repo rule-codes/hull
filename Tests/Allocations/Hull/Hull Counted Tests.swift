@@ -49,6 +49,15 @@
                 }
             }
 
+            @Test func `Hull.Solid.init(_:within:)`() {
+                let points = Self.cube
+                Self.record("Hull.Solid.init(_:within:)", expected: 190) {
+                    do {
+                        Benchmark.consume(try Hull.Solid(points, within: 0.0))
+                    } catch {}
+                }
+            }
+
             @Test func `Hull.Solid.sum(_:)`() throws {
                 let hull = try Hull.Solid(Self.cube)
                 Self.record("Hull.Solid.sum(_:)", expected: 235) {
