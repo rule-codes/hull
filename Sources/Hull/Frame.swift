@@ -40,6 +40,7 @@ extension Frame {
 
     @inlinable
     func volume(_ first: Int, _ second: Int, _ third: Int, _ apex: Int) -> Scalar {
+        guard apex != first, apex != second, apex != third else { return 0 }
         let origin = positions[first]
         return Exact.determinant(
             Exact(positions[second], minus: origin),
@@ -50,6 +51,7 @@ extension Frame {
 
     @inlinable
     func area(_ first: Int, _ second: Int, _ third: Int, along axis: Axis) -> Scalar {
+        guard third != first, third != second else { return 0 }
         let origin = positions[first]
         return Exact.determinant(
             Exact(positions[second], minus: origin),

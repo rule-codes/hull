@@ -14,8 +14,11 @@
         }
 
         static func height(_ point: Space, above face: Polygon<Space>) -> Int128 {
-            let origin = face.vertices[0]
-            let rows = [face.vertices[1], face.vertices[2], point].map { corner in
+            turn(face.vertices[0], face.vertices[1], face.vertices[2], point)
+        }
+
+        static func turn(_ origin: Space, _ first: Space, _ second: Space, _ third: Space) -> Int128 {
+            let rows = [first, second, third].map { corner in
                 (
                     Int128(corner.x) - Int128(origin.x),
                     Int128(corner.y) - Int128(origin.y),
@@ -87,6 +90,24 @@
                 let points = (0..<60).map { _ in
                     let (x, y) = (source.whole(below: 1 << 36), source.whole(below: 1 << 36))
                     return Space(x: x, y: y, z: 3 * x + 5 * y + source.whole(below: 2))
+                }
+                try Self.check(points, source: &source)
+            }
+        }
+
+        @Test func `four points almost in one plane turn as whole numbers say`() throws {
+            var source = Source(state: 9310)
+            for _ in 0..<2000 {
+                let (a, b) = (source.whole(below: 1 << 30), source.whole(below: 1 << 30))
+                let points = (0..<4).map { _ in
+                    let x = source.whole(below: 1 << 20)
+                    let y = x + source.whole(below: 4)
+                    return Space(x: x, y: y, z: a * x + b * y + source.whole(below: 2))
+                }
+                let isFlat = Self.turn(points[0], points[1], points[2], points[3]) == 0
+                switch try Hull.Solid(points).shape {
+                case .flat: #expect(isFlat)
+                case .mesh: #expect(!isFlat)
                 }
                 try Self.check(points, source: &source)
             }

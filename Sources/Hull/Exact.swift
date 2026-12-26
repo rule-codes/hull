@@ -25,7 +25,7 @@ extension Exact {
         let y = ((a.z * b.x).magnitude + (a.x * b.z).magnitude) * c.y.magnitude
         let z = ((a.x * b.y).magnitude + (a.y * b.x).magnitude) * c.z.magnitude
         let largestError = 4 * Scalar.ulpOfOne * (x + y + z)
-        guard estimate.magnitude <= largestError else { return estimate }
+        guard estimate.magnitude <= largestError, largestError > 0 else { return estimate }
         var sum = Sum<Scalar>()
         for a in [first.rounded, first.lost] where a != .zero {
             for b in [second.rounded, second.lost] where b != .zero {
