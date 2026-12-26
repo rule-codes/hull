@@ -9,6 +9,10 @@
             Mesh<Space>.box(lower: lower, upper: upper).vertices
         }
 
+        static func onCircle(_ slope: Double) -> (x: Double, y: Double) {
+            ((1 - slope * slope) / (1 + slope * slope), 2 * slope / (1 + slope * slope))
+        }
+
         static func height(_ point: Space, above face: Polygon<Space>) -> Int128 {
             let origin = face.vertices[0]
             let rows = [face.vertices[1], face.vertices[2], point].map { corner in
@@ -127,6 +131,53 @@
             #expect(throws: Hull<Space>.Error.empty) { try Hull<Space>.Solid([]) }
             #expect(throws: Hull<Space>.Error.spread) {
                 try Hull.Solid([Space(x: 1e300, y: 0, z: 0), Space(x: 0, y: 1e-300, z: 0)])
+            }
+        }
+
+        @Test func `within a tolerance, a turned box divided by points keeps its eight corners`() throws {
+            var source = Source(state: 6597)
+            for _ in 0..<20 {
+                let turn = Self.onCircle(.random(in: -3...3, using: &source))
+                let tilt = Self.onCircle(.random(in: -3...3, using: &source))
+                let grid = (0..<64).map { index -> Space in
+                    let (x, y, z) = (Double(index % 4) / 3, Double(index / 4 % 4) / 3, Double(index / 16) / 3)
+                    let (u, v) = (x * turn.x - y * turn.y, x * turn.y + y * turn.x)
+                    return Space(x: u, y: v * tilt.x - z * tilt.y, z: v * tilt.y + z * tilt.x)
+                }
+                let corners = [0, 3, 12, 15, 48, 51, 60, 63].map { grid[$0] }
+                let hull = try Hull.Solid(grid, within: 1e-9)
+                #expect(Set(hull.corners) == Set(corners))
+                #expect(try Hull.Solid(grid.shuffled(using: &source), within: 1e-9) == hull)
+            }
+        }
+
+        @Test func `within a tolerance, no point lies further outside than that, and fine curves stay`() throws {
+            var source = Source(state: 7)
+            let ball = Mesh<Space>.sphere(radius: 1, meridians: 24, parallels: 12).vertices
+            #expect(try Hull.Solid(ball, within: 1e-6) == Hull.Solid(ball))
+            #expect(try Hull.Solid(ball, within: 0) == Hull.Solid(ball))
+            let ring = (0..<1000).flatMap { index -> [Space] in
+                let (x, y) = Self.onCircle(Double(index) / 1000)
+                return [(x, y), (-y, x), (-x, -y), (y, -x)].flatMap { place in
+                    [Space(x: place.0, y: place.1, z: 0), Space(x: place.0, y: place.1, z: 1)]
+                }
+            }
+            let limit = 1e-5
+            let hull = try Hull.Solid(ring.shuffled(using: &source), within: limit)
+            #expect(hull.corners.count < ring.count / 4)
+            guard case .mesh(let mesh) = hull.shape else {
+                Issue.record("A cylinder is a mesh")
+                return
+            }
+            #expect(mesh.isWatertight)
+            #expect(try mesh.volume() > .pi - 4 * .pi * limit)
+        }
+
+        @Test func `a tolerance below zero or without end is refused`() {
+            for limit in [-1, .infinity, .nan] {
+                #expect(throws: Hull<Space>.Error.invalidTolerance) {
+                    try Hull.Solid(Self.box(Point(x: 0, y: 0, z: 0), Point(x: 1, y: 1, z: 1)), within: limit)
+                }
             }
         }
 
