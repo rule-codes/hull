@@ -130,7 +130,7 @@
         }
 
         @Test func `a sphere keeps every point`() throws {
-            let ball = Mesh<Space>.sphere(radius: 1, meridians: 24, parallels: 12)
+            let ball = try Mesh<Space>.sphere(radius: 1, meridians: 24, parallels: 12)
             let hull = try Hull.Solid(ball.vertices)
             #expect(Set(hull.corners) == Set(ball.vertices))
         }
@@ -174,7 +174,7 @@
 
         @Test func `within a tolerance, no point lies further outside than that, and fine curves stay`() throws {
             var source = Source(state: 7)
-            let ball = Mesh<Space>.sphere(radius: 1, meridians: 24, parallels: 12).vertices
+            let ball = try Mesh<Space>.sphere(radius: 1, meridians: 24, parallels: 12).vertices
             #expect(try Hull.Solid(ball, within: 1e-6) == Hull.Solid(ball))
             #expect(try Hull.Solid(ball, within: 0) == Hull.Solid(ball))
             let ring = (0..<1000).flatMap { index -> [Space] in
