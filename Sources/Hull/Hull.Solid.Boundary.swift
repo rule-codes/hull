@@ -38,8 +38,10 @@
 
         @inlinable
         func corners(within limit: Scalar) -> [Vertex]? {
-            guard case .mesh(let mesh, let faces, let points) = self else { return nil }
-            return Hull.Solid.Corners(of: faces, with: mesh.areas(), at: points).kept(within: limit)
+            guard case .mesh(_, let faces, let points) = self else { return nil }
+            let shift = Hull.Solid.Corners<Scalar>.shift(for: points)
+            let corners = Hull.Solid.Corners(of: faces, at: points, shifted: shift)
+            return corners.kept(within: Scalar(sign: .plus, exponent: shift, significand: limit))
         }
     }
 #endif

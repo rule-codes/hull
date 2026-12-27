@@ -13,16 +13,47 @@
 
     extension Hull.Solid.Corners {
         @inlinable
-        init(of faces: [Polygon<Int>], with areas: [Vector<3, Scalar>], at points: [Vertex]) {
-            corners = points.map { Hull.Solid.Corner(place: $0) }
+        init(of faces: [Polygon<Int>], at points: [Vertex], shifted shift: Scalar.Exponent) {
+            corners = points.map { Hull.Solid.Corner(place: $0, shifted: shift) }
             order.reserveCapacity(points.count)
-            for (face, area) in zip(faces, areas) {
+            for face in faces {
                 let ring = face.vertices
+                let area = area(of: ring)
                 for (start, end) in zip(ring, ring.dropFirst() + ring.prefix(1)) {
                     if self[start].neighbours.isEmpty { order.append(start) }
-                    self[start].join(end, at: self[end].place, area)
+                    self[start].join(end, at: self[end].scaled, area)
                 }
             }
+        }
+
+        @inlinable
+        static func shift(for points: [Vertex]) -> Scalar.Exponent {
+            var largest: Scalar = 0
+            for point in points {
+                for position in 0..<3 {
+                    largest = Swift.max(largest, point.coordinates.components[position].magnitude)
+                }
+            }
+            return largest > 0 ? 0 - largest.exponent : 0
+        }
+
+        @inlinable
+        func area(of ring: [Int]) -> Vector<3, Scalar> {
+            var sum = Vector<3, Scalar>(repeating: 0)
+            guard let first = ring.first else { return sum }
+            let origin = self[first].scaled.coordinates
+            var current = Vector<3, Scalar>(repeating: 0)
+            for number in ring.dropFirst() {
+                let next = self[number].scaled.coordinates - origin
+                sum.x += (current.y - next.y) * (current.z + next.z)
+                sum.y += (current.z - next.z) * (current.x + next.x)
+                sum.z += (current.x - next.x) * (current.y + next.y)
+                current = next
+            }
+            sum.x += current.y * current.z
+            sum.y += current.z * current.x
+            sum.z += current.x * current.y
+            return sum
         }
 
         @inlinable

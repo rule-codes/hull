@@ -194,6 +194,15 @@
             #expect(try mesh.volume() > .pi - 4 * .pi * limit)
         }
 
+        @Test func `a very small and a very large box keep their eight corners without tolerance`() throws {
+            for side in [1e-300, 1e-170, 1e-100, 1, 1e200] {
+                let box = Self.box(Point(x: 0, y: 0, z: 0), Point(x: side, y: side, z: side))
+                #expect(Set(try Hull.Solid(box, within: 0).corners) == Set(box))
+                let middle = Space(x: side / 2, y: side / 2, z: 0)
+                #expect(Set(try Hull.Solid(box + [middle], within: 0).corners) == Set(box))
+            }
+        }
+
         @Test func `a slab thinner than the tolerance becomes flat, and flat points stay flat`() throws {
             let slab = Self.box(Point(x: 0, y: 0, z: 0), Point(x: 1, y: 1, z: 1e-6))
             guard case .flat(let flat) = try Hull.Solid(slab, within: 1e-3).shape else {
