@@ -20,16 +20,12 @@ extension Sum {
     @inlinable
     mutating func add(_ value: Scalar) {
         var carry = value
-        var kept = 0
         for index in ascending.indices {
             let (rounded, lost) = Self.pair(carry, ascending[index])
             carry = rounded
-            if lost != 0 {
-                ascending[kept] = lost
-                kept += 1
-            }
+            ascending[index] = lost
         }
-        ascending.removeSubrange(kept...)
+        ascending.removeAll { $0 == 0 }
         if carry != 0 { ascending.append(carry) }
     }
 

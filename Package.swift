@@ -10,7 +10,11 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/mesh", branch: "main"),
         .package(url: "https://github.com/rule-codes/point", branch: "main"),
         .package(url: "https://github.com/rule-codes/polygon", branch: "main"),
-        .package(url: "https://github.com/rule-codes/segment", branch: "main"),
+        .package(
+            url: "https://github.com/rule-codes/segment",
+            branch: "main",
+            traits: [.trait(name: "Point", condition: .when(traits: ["Mesh"]))]
+        ),
         .package(url: "https://github.com/rule-codes/vector", branch: "main"),
     ],
     targets: [

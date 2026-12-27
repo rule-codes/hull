@@ -15,32 +15,43 @@
             self.frame = frame
             let isAbove = frame.volume(base.0, base.1, base.2, apex) > 0
             let (first, second, third) = isAbove ? (base.0, base.2, base.1) : base
-            append(Triangle(first, second, third))
-            append(Triangle(second, first, apex))
-            append(Triangle(third, second, apex))
-            append(Triangle(first, third, apex))
-            distribute(Array(frame.positions.indices), from: 0)
+            var triangles = [
+                Triangle(first, second, third),
+                Triangle(second, first, apex),
+                Triangle(third, second, apex),
+                Triangle(first, third, apex),
+            ]
+            distribute(frame.positions.indices, over: &triangles)
+            append(triangles)
         }
 
         @inlinable
-        mutating func append(_ triangle: Triangle) {
-            for edge in triangle.edges { owners[edge] = triangles.count }
-            triangles.append(triangle)
+        subscript(number: Int) -> Triangle {
+            get { triangles[number] }
+            _modify { yield &triangles[number] }
         }
 
         @inlinable
-        func height(of point: Int, above triangle: Int) -> Scalar {
-            let corners = triangles[triangle].corners
+        mutating func append(_ new: [Triangle]) {
+            for triangle in new {
+                for edge in triangle.edges { owners[edge] = triangles.count }
+                triangles.append(triangle)
+            }
+        }
+
+        @inlinable
+        func height(of point: Int, above triangle: Triangle) -> Scalar {
+            let corners = triangle.corners
             return frame.volume(corners.0, corners.1, corners.2, point)
         }
 
         @inlinable
-        mutating func distribute(_ points: [Int], from start: Int) {
+        func distribute(_ points: some Swift::Sequence<Int>, over new: inout [Triangle]) {
             for point in points {
-                for index in triangles.indices[start...] {
-                    let height = height(of: point, above: index)
+                for index in new.indices {
+                    let height = height(of: point, above: new[index])
                     guard height > 0 else { continue }
-                    triangles[index].outside.append((point, height))
+                    new[index].outside.append((point, height))
                     break
                 }
             }
@@ -59,63 +70,74 @@
 
         @inlinable
         mutating func raise(to apex: Int, from start: Int) {
-            var outline: [Segment<Int>] = []
+            var new: [Triangle] = []
             var orphans: [Int] = []
             var visible = [start]
-            triangles[start].isRemoved = true
+            self[start].isRemoved = true
             while let index = visible.popLast() {
-                orphans.append(contentsOf: triangles[index].outside.map(\.point))
-                triangles[index].outside = []
-                for edge in triangles[index].edges {
-                    guard let neighbour = owners[edge.reversed], !triangles[neighbour].isRemoved else { continue }
-                    if height(of: apex, above: neighbour) > 0 {
-                        triangles[neighbour].isRemoved = true
+                orphans.append(contentsOf: self[index].outside.map(\.point))
+                self[index].outside = []
+                for edge in self[index].edges {
+                    guard let neighbour = owners[edge.reversed], !self[neighbour].isRemoved else { continue }
+                    if height(of: apex, above: self[neighbour]) > 0 {
+                        self[neighbour].isRemoved = true
                         visible.append(neighbour)
                     } else {
-                        outline.append(edge)
+                        new.append(Triangle(edge.start, edge.end, apex))
                     }
                 }
             }
-            let first = triangles.count
-            for edge in outline { append(Triangle(edge.start, edge.end, apex)) }
-            distribute(orphans, from: first)
+            distribute(orphans, over: &new)
+            append(new)
         }
 
         @inlinable
-        var faces: [Polygon<Int>] {
-            var isTaken = triangles.map(\.isRemoved)
+        mutating func faces() -> [Polygon<Int>] {
             var faces: [[Int]] = []
-            for index in triangles.indices where !isTaken[index] {
-                isTaken[index] = true
+            for index in triangles.indices where !self[index].isRemoved {
+                self[index].isRemoved = true
+                let first = self[index]
                 var points: Set<Int> = []
                 var pending = [index]
                 while let current = pending.popLast() {
-                    for edge in triangles[current].edges {
+                    for edge in self[current].edges {
                         points.insert(edge.start)
-                        guard let neighbour = owners[edge.reversed], !isTaken[neighbour] else { continue }
-                        let corners = triangles[neighbour].corners
-                        let isCoplanar = [corners.0, corners.1, corners.2].allSatisfy { height(of: $0, above: index) == 0 }
+                        guard let neighbour = owners[edge.reversed], !self[neighbour].isRemoved else { continue }
+                        let corners = self[neighbour].corners
+                        let isCoplanar = [corners.0, corners.1, corners.2].allSatisfy { height(of: $0, above: first) == 0 }
                         guard isCoplanar else { continue }
-                        isTaken[neighbour] = true
+                        self[neighbour].isRemoved = true
                         pending.append(neighbour)
                     }
                 }
-                faces.append(face(through: points.sorted(), as: triangles[index]))
+                faces.append(face(through: points.sorted(), as: first))
             }
             faces.sort { $0.lexicographicallyPrecedes($1) }
-            return faces.map { Polygon($0[0], $0[1], $0[2], remaining: Array($0.dropFirst(3))) }
+            return faces.map { Polygon(turning: $0) }
         }
 
         @inlinable
         func face(through points: [Int], as triangle: Triangle) -> [Int] {
             let (first, second, third) = triangle.corners
-            for axis in Frame<Scalar>.Axis.allCases {
-                let area = frame.area(first, second, third, along: axis)
-                guard area != 0 else { continue }
-                let loop = frame.loop(points, along: axis)
-                return area > 0 ? loop : loop.prefix(1) + loop.dropFirst().reversed()
+            var axis = Frame<Scalar>.Axis.z
+            var area = frame.area(first, second, third, along: axis)
+            for other in [Frame<Scalar>.Axis.x, .y] where area == 0 {
+                axis = other
+                area = frame.area(first, second, third, along: axis)
             }
-            preconditionFailure("A triangle of a surface has an area along some axis")
+            let loop = frame.loop(points, along: axis)
+            return area > 0 ? loop : loop.prefix(1) + loop.dropFirst().reversed()
+        }
+    }
+
+    extension Polygon {
+        @inlinable
+        init(turning loop: [Point]) {
+            do throws(Error) {
+                try self.init(vertices: loop)
+            } catch {
+                preconditionFailure("The loop of a face holds the three corners of a triangle")
+            }
         }
     }
 #endif

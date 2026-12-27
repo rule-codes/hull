@@ -24,9 +24,9 @@ extension Hull {
 extension Hull {
     @inlinable
     public init<Scalar: BinaryFloatingPoint>(_ points: [Vertex]) throws(Error) where Vertex == Point<2, Scalar> {
-        let points = try Self.distinct(points)
-        guard let frame = Frame(points) else { throw .spread }
-        self.init(points, in: frame, along: .z)
+        let points = try Self.distinct(points) { ($0.x, $0.y) < ($1.x, $1.y) }
+        guard let frame = Frame(points.lazy.map { Vector(x: $0.x, y: $0.y, z: 0) }) else { throw .spread }
+        try self.init(points, in: frame, along: .z)
     }
 
     @inlinable
@@ -37,38 +37,37 @@ extension Hull {
 
 extension Hull {
     @inlinable
-    init<Scalar: BinaryFloatingPoint>(_ points: [Vertex], in frame: Frame<Scalar>, along axis: Frame<Scalar>.Axis) {
+    init<Scalar: BinaryFloatingPoint>(
+        _ points: [Vertex],
+        in frame: Frame<Scalar>,
+        along axis: Frame<Scalar>.Axis
+    ) throws(Error) {
         let loop = frame.loop(points.indices, along: axis).map { points[$0] }
-        let shape: Shape =
-            switch loop.count {
-            case 1: .point(loop[0])
-            case 2: .segment(Segment(from: loop[0], to: loop[1]))
-            default: .polygon(Polygon(turning: loop))
-            }
+        guard let first = loop.first, let last = loop.last else { throw .empty }
+        let shape: Shape
+        do throws(Polygon<Vertex>.Error) {
+            shape = .polygon(try Polygon(vertices: loop))
+        } catch {
+            shape = loop.count == 1 ? .point(first) : .segment(Segment(from: first, to: last))
+        }
         self.init(validated: shape)
     }
 
     @inlinable
     static func distinct<let N: Int, Scalar: BinaryFloatingPoint>(
-        _ points: [Vertex]
+        _ points: [Vertex],
+        by isBefore: (Vertex, Vertex) -> Bool
     ) throws(Error) -> [Vertex] where Vertex == Point<N, Scalar> {
-        guard !points.isEmpty else { throw .empty }
         for point in points {
-            for position in 0..<N where !point.coordinates.components[position].isFinite { throw .nonfinite }
+            let components = point.coordinates.components
+            for position in components.indices where !components[position].isFinite { throw .nonfinite }
         }
-        var result = points.sorted { first, second in
-            for position in 0..<N {
-                let (left, right) = (first.coordinates.components[position], second.coordinates.components[position])
-                if left != right { return left < right }
-            }
-            return false
+        var result = points.sorted(by: isBefore)
+        var last: Vertex?
+        result.removeAll { point in
+            defer { last = point }
+            return point == last
         }
-        var kept = 1
-        for index in result.indices.dropFirst() where result[index] != result[kept - 1] {
-            result[kept] = result[index]
-            kept += 1
-        }
-        result.removeSubrange(kept...)
         return result
     }
 
@@ -84,14 +83,3 @@ extension Hull {
 extension Hull: Equatable where Vertex: Equatable {}
 extension Hull: Hashable where Vertex: Hashable {}
 extension Hull: Sendable where Vertex: Sendable {}
-
-extension Polygon {
-    @inlinable
-    init(turning loop: [Point]) {
-        do throws(Error) {
-            try self.init(vertices: loop)
-        } catch {
-            preconditionFailure("A loop of three corners or more is a polygon")
-        }
-    }
-}

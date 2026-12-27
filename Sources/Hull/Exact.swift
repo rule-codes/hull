@@ -9,22 +9,29 @@ struct Exact<Scalar: BinaryFloatingPoint> {
 extension Exact {
     @inlinable
     init(_ end: Vector<3, Scalar>, minus start: Vector<3, Scalar>) {
-        rounded = end - start
-        var lost = Vector<3, Scalar>(repeating: 0)
+        var (rounded, lost) = (end, end)
         for position in 0..<3 {
-            lost.components[position] = Sum.pair(end.components[position], -start.components[position]).lost
+            let pair = Sum.pair(end.components[position], -start.components[position])
+            rounded.components[position] = pair.rounded
+            lost.components[position] = pair.lost
         }
+        self.rounded = rounded
         self.lost = lost
     }
 
     @inlinable
     static func determinant(_ first: Self, _ second: Self, _ third: Self) -> Scalar {
         let (a, b, c) = (first.rounded, second.rounded, third.rounded)
-        let estimate = a.cross(b).dot(c)
-        let x = ((a.y * b.z).magnitude + (a.z * b.y).magnitude) * c.x.magnitude
-        let y = ((a.z * b.x).magnitude + (a.x * b.z).magnitude) * c.y.magnitude
-        let z = ((a.x * b.y).magnitude + (a.y * b.x).magnitude) * c.z.magnitude
-        let largestError = 4 * Scalar.ulpOfOne * (x + y + z)
+        let x = (plus: a.y * b.z, minus: a.z * b.y)
+        let y = (plus: a.z * b.x, minus: a.x * b.z)
+        let z = (plus: a.x * b.y, minus: a.y * b.x)
+        let estimate = (x.plus - x.minus) * c.x + (y.plus - y.minus) * c.y + (z.plus - z.minus) * c.z
+        let size =
+            (x.plus.magnitude + x.minus.magnitude) * c.x.magnitude
+            + (y.plus.magnitude + y.minus.magnitude) * c.y.magnitude
+            + (z.plus.magnitude + z.minus.magnitude) * c.z.magnitude
+        let twice = Scalar.ulpOfOne + Scalar.ulpOfOne
+        let largestError = (twice + twice) * size
         guard estimate.magnitude <= largestError, largestError > 0 else { return estimate }
         var sum = Sum<Scalar>()
         for a in [first.rounded, first.lost] where a != .zero {

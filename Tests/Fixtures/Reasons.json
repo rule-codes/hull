@@ -1,0 +1,100 @@
+[
+  {
+    "place": "Sources/Hull/Frame.swift position index",
+    "digest": "a0872d1f75dbe4a5-82a72e3af14cc4e0",
+    "claim": "safe",
+    "reason": "positions has one entry for each point. The numbers handed to volume and area are 0, the last index and indices of positions in Surface.Seed.init(in:), the corners of triangles made from those and from numbers in outside, which distribute(_:over:) fills from positions.indices, and in extend(_:through:along:) entries of points.indices or of a loop through such corners. In Seed the last index is used only inside a loop over positions, so there is a position.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Hull.Solid.Boundary.swift init index",
+    "digest": "fdb3e4913c788ae5-f98b7be9b13c192e",
+    "claim": "safe",
+    "reason": "The faces are loops through corners of triangles, and Surface makes each triangle from numbers of positions of the frame. That frame was made of these points, and Frame.init maps each point to one position, so each number is an index of points.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Hull.Solid.Boundary.swift corners call",
+    "digest": "04ef6cfce048e5ab-15b655ef3f66d255",
+    "claim": "safe",
+    "reason": "Scalar is a BinaryFloatingPoint by the signature here, and floating-point sums, differences and products round and never trap. The areas asked here are those of a Mesh of Point<3, Scalar>, by the declaration of Boundary.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Hull.Solid.Corner.swift join call",
+    "digest": "9668e263c45c167a-cfb98f76bfafbf5d",
+    "claim": "safe",
+    "reason": "Scalar is a BinaryFloatingPoint by the signature here, and floating-point sums, differences and products round and never trap. The difference is one of two places of Point<3, Scalar>, by the declaration of Corner.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Hull.Solid.Corner.swift isSpare call",
+    "digest": "153e075313a0970c-a1424064a77d0165",
+    "claim": "safe",
+    "reason": "Scalar is a BinaryFloatingPoint by the signature here, and floating-point sums, differences and products round and never trap. The dot product is one of two Vector<3, Scalar>, by the declaration of Corner.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Hull.Solid.Corners.swift subscript index",
+    "digest": "17e217b0eefa7b34-32c73354c68f12cf",
+    "claim": "safe",
+    "reason": "corners holds one entry for each of points, made in init, and is never shortened. Every number comes out of faces, which Boundary.init(_:) takes from Surface.faces() together with the points its frame was made of: those are corners of triangles, which name only positions of that frame. order and neighbours hold only such numbers.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Hull.Solid.Corners.swift subscript index",
+    "digest": "4d3b3d25357d9133-32c73354c68f12cf",
+    "claim": "safe",
+    "reason": "corners holds one entry for each of points, made in init, and is never shortened. Every number comes out of faces, which Boundary.init(_:) takes from Surface.faces() together with the points its frame was made of: those are corners of triangles, which name only positions of that frame. order and neighbours hold only such numbers.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Hull.swift init index",
+    "digest": "2f8e891655564703-c87d1d902b850226",
+    "claim": "safe",
+    "reason": "The loop holds only entries of points.indices: Frame.loop(_:along:) returns the indices it was given or what extend(_:through:along:) appends, and that appends only entries of the indices it walks through.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Hull.swift sums call",
+    "digest": "a4b3fe05cde4ff2d-073758ca571aa9e3",
+    "claim": "safe",
+    "reason": "Scalar is a BinaryFloatingPoint by the signature here, and floating-point sums, differences and products round and never trap. The sum is one of two Vector<N, Scalar>, by the signature of sums.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Surface.swift subscript index",
+    "digest": "b039e6275e42b04b-8125778df43511bf",
+    "claim": "safe",
+    "reason": "Every number handed over comes from triangles: start in raise(to:from:) is the index grow() keeps below triangles.count, faces() takes its first from triangles.indices, and every other one is a value of owners, which only append(_:) writes, with triangles.count just before it appends that triangle. triangles is only appended to, never shortened.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Surface.swift subscript index",
+    "digest": "b7dd0060471896a3-8125778df43511bf",
+    "claim": "safe",
+    "reason": "Every number handed over comes from triangles: start in raise(to:from:) is the index grow() keeps below triangles.count, faces() takes its first from triangles.indices, and every other one is a value of owners, which only append(_:) writes, with triangles.count just before it appends that triangle. triangles is only appended to, never shortened.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Surface.swift init precondition",
+    "digest": "56e91fca4c132782-fc7aeda43826f548",
+    "claim": "safe",
+    "reason": "faces() is the only caller. Each loop comes from face(through:as:), through points that include the three corners of a triangle. The triangle has an area: the base has one, for Seed finds an apex off its plane, and raise(to:from:) joins an edge only to an apex above a triangle on that edge. face picks an axis along which the exact area is not 0, so the loop turns at three points or more.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Surface.swift Polygon.init unrun",
+    "digest": "e1ebe2aca8f59495",
+    "claim": "unreachable",
+    "reason": "init(vertices:) fails only for fewer than three vertices, and faces(), the only caller, hands over loops of three or more: face(through:as:) picks an axis along which the triangle has an area that is not 0 and takes the loop through its three corners. The compiler asks for the catch.",
+    "writer": 9908
+  },
+  {
+    "place": "Sources/Hull/Exact.swift Exact.determinant comparison",
+    "digest": "53f2db86a5af780b",
+    "claim": "unnoticeable",
+    "reason": "At equality the two results have the same sign: the estimate is off by less than 7/8 of largestError, so both are on the side of the true value and not 0. Only the last digits of the size can differ. They choose the order in which Seed and grow() take the points, and the hull of the points is the same in any order.",
+    "writer": 9908
+  }
+]

@@ -194,6 +194,18 @@
             #expect(try mesh.volume() > .pi - 4 * .pi * limit)
         }
 
+        @Test func `a slab thinner than the tolerance becomes flat, and flat points stay flat`() throws {
+            let slab = Self.box(Point(x: 0, y: 0, z: 0), Point(x: 1, y: 1, z: 1e-6))
+            guard case .flat(let flat) = try Hull.Solid(slab, within: 1e-3).shape else {
+                Issue.record("A slab within the tolerance is flat")
+                return
+            }
+            #expect(Set(slab).isSuperset(of: flat.corners))
+            let square = [(0, 0), (1, 0), (1, 1), (0, 1)].map { Space(x: $0.0, y: $0.1, z: 0) }
+            #expect(try Hull.Solid(square, within: 1e-3) == Hull.Solid(square))
+            #expect(throws: Hull<Space>.Error.empty) { try Hull<Space>.Solid([], within: 1e-3) }
+        }
+
         @Test func `a tolerance below zero or without end is refused`() {
             for limit in [-1, .infinity, .nan] {
                 #expect(throws: Hull<Space>.Error.invalidTolerance) {

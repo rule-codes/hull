@@ -28,6 +28,12 @@ struct `Hull Tests` {
         #expect(throws: Hull<Plane>.Error.spread) { try Hull(Self.points([(1e300, 0), (0, 1e-300)])) }
     }
 
+    @Test func `the widest spread taken is 696 powers of two, and one more is refused`() throws {
+        let widest = Self.points([(0, 1), (0x1p696, 0), (0x1p696, 1)])
+        #expect(try Hull(widest).corners == widest)
+        #expect(throws: Hull<Plane>.Error.spread) { try Hull(Self.points([(0, 1), (0x1p697, 0)])) }
+    }
+
     @Test(arguments: [.leastNonzeroMagnitude, 1e-200, 1, 1e200, 1e307]) func `size does not matter`(size: Double) throws {
         let corners = Self.points([(0, 0), (4 * size, 0), (4 * size, 4 * size), (0, 4 * size)])
         let hull = try Hull(corners + Self.points([(size, size), (2 * size, 0)]))
