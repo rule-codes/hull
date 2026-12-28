@@ -1,4 +1,5 @@
 import Hull
+import Random
 import Testing
 
 struct `Hull Tests` {
@@ -48,7 +49,7 @@ struct `Hull Tests` {
     }
 
     @Test func `every point is in the hull, and the hull of the hull is the hull`() throws {
-        var source = Source(state: 7)
+        var source = Random.Splitmix64(seed: 7)
         for extent in [2, 5, 1 << 20, 1 << 50] {
             for count in [1, 2, 3, 4, 10, 200] {
                 let points = (0..<count).map { _ in

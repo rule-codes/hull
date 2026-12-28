@@ -1,5 +1,6 @@
 #if Mesh
     import Hull
+    import Random
     import Testing
 
     struct `Hull.Solid Tests` {
@@ -32,7 +33,7 @@
             return x + y + z
         }
 
-        static func check(_ points: [Space], source: inout Source) throws {
+        static func check(_ points: [Space], source: inout Random.Splitmix64) throws {
             let hull = try Hull.Solid(points)
             #expect(Set(points).isSuperset(of: hull.corners))
             #expect(try Hull.Solid(hull.corners.shuffled(using: &source)) == hull)
@@ -62,12 +63,12 @@
             #expect(Set(mesh.vertices) == Set(Self.box(Point(x: 0, y: 0, z: 0), Point(x: 9, y: 9, z: 9))))
             #expect(mesh.faces.map(\.vertexCount) == [4, 4, 4, 4, 4, 4])
             #expect(try mesh.volume() == 729)
-            var source = Source(state: 1)
+            var source = Random.Splitmix64(seed: 1)
             try Self.check(grid, source: &source)
         }
 
         @Test func `every point is in the hull, and the hull of the hull is the hull`() throws {
-            var source = Source(state: 11)
+            var source = Random.Splitmix64(seed: 11)
             for extent in [2, 3, 6, 1 << 12, 1 << 38] {
                 for count in [1, 2, 3, 4, 5, 8, 20, 100] {
                     for _ in 0..<5 {
@@ -85,7 +86,7 @@
         }
 
         @Test func `points one step off a slanted plane keep the hull closed and convex`() throws {
-            var source = Source(state: 3)
+            var source = Random.Splitmix64(seed: 3)
             for _ in 0..<20 {
                 let points = (0..<60).map { _ in
                     let (x, y) = (source.whole(below: 1 << 36), source.whole(below: 1 << 36))
@@ -96,7 +97,7 @@
         }
 
         @Test func `four points almost in one plane turn as whole numbers say`() throws {
-            var source = Source(state: 9310)
+            var source = Random.Splitmix64(seed: 9310)
             for _ in 0..<2000 {
                 let (a, b) = (source.whole(below: 1 << 30), source.whole(below: 1 << 30))
                 let points = (0..<4).map { _ in
@@ -114,7 +115,7 @@
         }
 
         @Test func `points with rounded coordinates give one hull in any order`() throws {
-            var source = Source(state: 5)
+            var source = Random.Splitmix64(seed: 5)
             let points = (0..<216).map { index in
                 let (x, y, z) = (0.1 * Double(index % 6), 0.1 * Double(index / 6 % 6), 0.1 * Double(index / 36))
                 return Space(x: 0.6 * x - 0.8 * y, y: 0.8 * x + 0.6 * y, z: z + 0.3 * x)
@@ -156,7 +157,7 @@
         }
 
         @Test func `within a tolerance, a turned box divided by points keeps its eight corners`() throws {
-            var source = Source(state: 6597)
+            var source = Random.Splitmix64(seed: 6597)
             for _ in 0..<20 {
                 let turn = Self.onCircle(.random(in: -3...3, using: &source))
                 let tilt = Self.onCircle(.random(in: -3...3, using: &source))
@@ -173,7 +174,7 @@
         }
 
         @Test func `within a tolerance, no point lies further outside than that, and fine curves stay`() throws {
-            var source = Source(state: 7)
+            var source = Random.Splitmix64(seed: 7)
             let ball = try Mesh<Space>.sphere(radius: 1, meridians: 24, parallels: 12).vertices
             #expect(try Hull.Solid(ball, within: 1e-6) == Hull.Solid(ball))
             #expect(try Hull.Solid(ball, within: 0) == Hull.Solid(ball))

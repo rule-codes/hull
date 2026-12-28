@@ -10,6 +10,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/mesh", branch: "main"),
         .package(url: "https://github.com/rule-codes/point", branch: "main"),
         .package(url: "https://github.com/rule-codes/polygon", branch: "main"),
+        .package(url: "https://github.com/rule-codes/random", branch: "main"),
         .package(
             url: "https://github.com/rule-codes/segment",
             branch: "main",
@@ -30,7 +31,10 @@ let package = Package(
         ),
         .testTarget(
             name: "Hull Tests",
-            dependencies: [.target(name: "Hull")]
+            dependencies: [
+                .target(name: "Hull"),
+                .product(name: "Random", package: "random"),
+            ]
         ),
     ],
     swiftLanguageModes: [.v6]
