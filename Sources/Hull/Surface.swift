@@ -75,7 +75,7 @@
             var visible = [start]
             self[start].isRemoved = true
             while let index = visible.popLast() {
-                orphans.append(contentsOf: self[index].outside.map(\.point))
+                orphans.append(contentsOf: self[index].outside.map({ $0.point }))
                 self[index].outside = []
                 for edge in self[index].edges {
                     guard let neighbour = owners[edge.reversed], !self[neighbour].isRemoved else { continue }
